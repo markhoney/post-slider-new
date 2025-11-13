@@ -6,8 +6,8 @@
 import { registerBlockType, registerBlockVariation, registerBlockStyle } from '@wordpress/blocks';
 import { addFilter } from '@wordpress/hooks';
 import { createHigherOrderComponent } from '@wordpress/compose';
-import { InspectorControls, BlockControls } from '@wordpress/block-editor';
-import { PanelBody, ToggleControl, RangeControl, SelectControl, TextControl, ToolbarGroup } from '@wordpress/components';
+import { InspectorControls } from '@wordpress/block-editor';
+import { PanelBody, ToggleControl, RangeControl, SelectControl, TextControl } from '@wordpress/components';
 import { Fragment } from '@wordpress/element';
 
 /**
@@ -56,15 +56,14 @@ addFilter(
 	( settings, name ) => {
 		if ( name !== 'core/post-template' ) return settings;
 		const extraAttributes = {
-			postSliderEnabled: {
-				type: 'boolean',
-				default: false,
-			},
 			postSliderOptions: {
 				type: 'object',
 				default: {
 					type: 'loop',
 					perPage: 1,
+					perPageDesktop: 1,
+					perPageTablet: 1,
+					perPageMobile: 1,
 					perMove: 1,
 					gap: '1rem',
 					autoplay: false,
@@ -93,7 +92,6 @@ const withPostSliderControls = createHigherOrderComponent( ( BlockEdit ) => {
 		const className = attributes?.className || '';
 		const isSlider = className.includes('is-post-slider');
 
-		const enabled = !!attributes.postSliderEnabled;
 		const opts = attributes.postSliderOptions || {};
 
 		const setOpt = ( key, value ) => {
@@ -106,11 +104,6 @@ const withPostSliderControls = createHigherOrderComponent( ( BlockEdit ) => {
 				{ isSlider && (
 					<InspectorControls>
 						<PanelBody title="Post Slider Settings" initialOpen={ true }>
-							<ToggleControl
-								label="Enable slider on frontend"
-								checked={ enabled }
-								onChange={ (val) => setAttributes({ postSliderEnabled: val }) }
-							/>
 							<SelectControl
 								label="Type"
 								value={ opts.type || 'loop' }
@@ -122,11 +115,28 @@ const withPostSliderControls = createHigherOrderComponent( ( BlockEdit ) => {
 								onChange={ (val) => setOpt('type', val) }
 							/>
 							<RangeControl
-								label="Slides per view"
-								value={ opts.perPage ?? 1 }
-								onChange={ (val) => setOpt('perPage', val) }
+								label="Slides per view (desktop)"
+								value={ opts.perPageDesktop ?? opts.perPage ?? 1 }
+								onChange={ (val) => {
+									setOpt('perPageDesktop', val);
+									setOpt('perPage', val);
+								} }
 								min={1}
 								max={6}
+							/>
+							<RangeControl
+								label="Slides per view (tablet)"
+								value={ opts.perPageTablet ?? Math.min(opts.perPageDesktop ?? opts.perPage ?? 1, 3) }
+								onChange={ (val) => setOpt('perPageTablet', val) }
+								min={1}
+								max={6}
+							/>
+							<RangeControl
+								label="Slides per view (mobile)"
+								value={ opts.perPageMobile ?? 1 }
+								onChange={ (val) => setOpt('perPageMobile', val) }
+								min={1}
+								max={3}
 							/>
 							<RangeControl
 								label="Slides per move"
@@ -206,15 +216,12 @@ addFilter(
 		const isSlider = className.includes('is-post-slider') || className.includes('is-style-post-slider');
 		if ( ! isSlider ) return extraProps;
 
-		if ( attributes.postSliderEnabled ) {
-			const options = attributes.postSliderOptions || {};
-			return {
-				...extraProps,
-				'data-post-slider': 'true',
-				'data-splide-options': JSON.stringify(options),
-			};
-		}
-		return extraProps;
+		const options = attributes.postSliderOptions || {};
+		return {
+			...extraProps,
+			'data-post-slider': 'true',
+			'data-splide-options': JSON.stringify(options),
+		};
 	}
 );
 

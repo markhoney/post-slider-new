@@ -24,7 +24,11 @@ import Splide from '@splidejs/splide';
 import '@splidejs/splide/dist/css/splide.min.css';
 
 function initPostSlider(templateEl) {
-	if (!templateEl || templateEl.dataset.postSlider !== 'true') return;
+	if (!templateEl) return;
+	const cls = templateEl.classList || { contains: () => false };
+	const isSliderClass = cls.contains('is-post-slider') || cls.contains('is-style-post-slider');
+	const isSliderData = templateEl.dataset && templateEl.dataset.postSlider === 'true';
+	if (!isSliderClass && !isSliderData) return;
 	if (templateEl.closest('.splide')) return; // already initialized
 
 	// Build Splide structure: wrap templateEl (ul/div) into .splide > .splide__track
@@ -57,19 +61,27 @@ function initPostSlider(templateEl) {
 	}
 
 	// Sensible defaults if missing
+	const perPageDesktop = options.perPageDesktop ?? options.perPage ?? 1;
+	const perPageTablet  = options.perPageTablet ?? Math.min(perPageDesktop, 2);
+	const perPageMobile  = options.perPageMobile ?? 1;
+
 	const defaultOptions = {
 		type: 'loop',
-		perPage: 1,
-		perMove: 1,
-		gap: '1rem',
-		autoplay: false,
-		interval: 5000,
-		speed: 400,
-		arrows: true,
-		pagination: true,
-		rewind: false,
-		pauseOnHover: true,
-		pauseOnFocus: true,
+		perPage: perPageDesktop,
+		perMove: options.perMove ?? 1,
+		gap: options.gap ?? '1rem',
+		autoplay: options.autoplay ?? false,
+		interval: options.interval ?? 5000,
+		speed: options.speed ?? 400,
+		arrows: options.arrows ?? true,
+		pagination: options.pagination ?? true,
+		rewind: options.rewind ?? false,
+		pauseOnHover: options.pauseOnHover ?? true,
+		pauseOnFocus: options.pauseOnFocus ?? true,
+		breakpoints: {
+			1024: { perPage: perPageTablet },
+			600: { perPage: perPageMobile },
+		},
 	};
 
 	const splideInstance = new Splide(splide, { ...defaultOptions, ...options });
