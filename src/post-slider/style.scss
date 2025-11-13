@@ -8,3 +8,14 @@
     width: 100%;
   }
 }
+
+// Using Splide defaults for arrows and pagination positioning
+
+// Improve visibility of active pagination dot on light backgrounds
+.is-post-slider .splide__pagination__page.is-active,
+.is-style-post-slider .splide__pagination__page.is-active {
+  background-color: currentColor;
+  border-color: currentColor;
+}
+
+

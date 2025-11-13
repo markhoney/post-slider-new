@@ -14,8 +14,60 @@ return array(
 			
 		),
 		'supports' => array(
+			'align' => true,
+			'alignWide' => true,
+			'anchor' => true,
+			'ariaLabel' => true,
+			'background' => array(
+				'backgroundImage' => true,
+				'backgroundSize' => true
+			),
+			'color' => array(
+				'gradients' => true,
+				'link' => true,
+				'background' => true,
+				'text' => true
+			),
+			'dimensions' => array(
+				'aspectRatio' => true,
+				'minHeight' => true
+			),
 			'html' => false,
-			'inserter' => false
+			'inserter' => false,
+			'interactivity' => array(
+				'clientNavigation' => true
+			),
+			'layout' => array(
+				'allowSwitching' => false,
+				'allowSizingOnChildren' => false,
+				'allowInheriting' => false,
+				'default' => array(
+					'type' => 'constrained'
+				)
+			),
+			'spacing' => array(
+				'margin' => true,
+				'padding' => true,
+				'blockGap' => true
+			),
+			'typography' => array(
+				'fontSize' => true,
+				'lineHeight' => true,
+				'fontFamily' => true,
+				'fontWeight' => true,
+				'fontStyle' => true,
+				'textTransform' => true,
+				'textDecoration' => true,
+				'letterSpacing' => true
+			),
+			'reusable' => false,
+			'shadow' => true,
+			'__experimentalBorder' => array(
+				'color' => true,
+				'radius' => true,
+				'style' => true,
+				'width' => true
+			)
 		),
 		'textdomain' => 'post-slider',
 		'editorScript' => 'file:./index.js',

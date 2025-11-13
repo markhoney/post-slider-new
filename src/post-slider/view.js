@@ -55,7 +55,16 @@ function initPostSlider(templateEl) {
 
 	let options = {};
 	try {
-		options = JSON.parse(listEl.dataset.splideOptions || '{}');
+		let raw = listEl.dataset.splideOptions || '{}';
+		// Decode common HTML entities that may be present from PHP escaping
+		raw = raw
+			.replace(/&quot;/g, '"')
+			.replace(/&#34;/g, '"')
+			.replace(/&#x22;/gi, '"')
+			.replace(/&#39;/g, "'")
+			.replace(/&#x27;/gi, "'")
+			.replace(/&amp;/g, '&');
+		options = JSON.parse(raw);
 	} catch (e) {
 		options = {};
 	}
@@ -65,12 +74,19 @@ function initPostSlider(templateEl) {
 	const perPageTablet  = options.perPageTablet ?? Math.min(perPageDesktop, 2);
 	const perPageMobile  = options.perPageMobile ?? 1;
 
+	const bpTablet = Number.parseInt(options.breakpointTablet, 10) || 1024;
+	const bpMobile = Number.parseInt(options.breakpointMobile, 10) || 600;
+
+	const responsiveBreakpoints = {};
+	responsiveBreakpoints[bpTablet] = { perPage: perPageTablet };
+	responsiveBreakpoints[bpMobile] = { perPage: perPageMobile };
+
 	const defaultOptions = {
 		type: 'loop',
 		perPage: perPageDesktop,
 		perMove: options.perMove ?? 1,
-		gap: options.gap ?? '1rem',
-		autoplay: options.autoplay ?? false,
+		// gap removed; theme/block gap can handle spacing
+		autoplay: options.autoplay ?? true,
 		interval: options.interval ?? 5000,
 		speed: options.speed ?? 400,
 		arrows: options.arrows ?? true,
@@ -78,14 +94,25 @@ function initPostSlider(templateEl) {
 		rewind: options.rewind ?? false,
 		pauseOnHover: options.pauseOnHover ?? true,
 		pauseOnFocus: options.pauseOnFocus ?? true,
-		breakpoints: {
-			1024: { perPage: perPageTablet },
-			600: { perPage: perPageMobile },
-		},
+		breakpoints: responsiveBreakpoints,
 	};
 
-	const splideInstance = new Splide(splide, { ...defaultOptions, ...options });
+	// Keep Splide defaults for arrows and pagination positioning
+
+	const finalOptions = { ...defaultOptions, ...options };
+	const splideInstance = new Splide(splide, finalOptions);
 	splideInstance.mount();
+	if (finalOptions.autoplay) {
+		// Ensure autoplay starts even if a component paused during mount.
+		try {
+			const AP = splideInstance?.Components?.Autoplay;
+			if (AP && typeof AP.play === 'function') {
+				AP.play();
+			}
+		} catch (e) {
+			// ignore
+		}
+	}
 }
 
 function initAll() {

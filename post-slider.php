@@ -103,10 +103,14 @@ function post_slider_render_block_post_template( $block_content, $block ) {
 
 	$attrs = $block['attrs'] ?? [];
 	$class_name = $attrs['className'] ?? '';
-	
-	// Check if this is a slider variant
-	$is_slider = strpos( $class_name, 'is-post-slider' ) !== false || 
-	             strpos( $class_name, 'is-style-post-slider' ) !== false;
+
+	// Check if this is a slider variant by attributes or by rendered content classes
+	$is_slider = false;
+	if ( strpos( $class_name, 'is-post-slider' ) !== false || strpos( $class_name, 'is-style-post-slider' ) !== false ) {
+		$is_slider = true;
+	} elseif ( preg_match( '/\bwp-block-post-template\b[^>]*\b(is-post-slider|is-style-post-slider)\b/i', $block_content ) ) {
+		$is_slider = true;
+	}
 	
 	if ( ! $is_slider ) {
 		return $block_content;
@@ -120,12 +124,15 @@ function post_slider_render_block_post_template( $block_content, $block ) {
 	$options_json = wp_json_encode( $slider_options );
 
 	// Add data attributes to the first element (should be <ul> or wrapper)
-	$block_content = preg_replace(
-		'/^(<[^>]+)(>)/',
-		'$1 data-post-slider="true" data-splide-options=\'' . esc_attr( $options_json ) . '\'$2',
-		$block_content,
-		1
-	);
+	// Allow leading whitespace before the opening tag.
+	if ( strpos( $block_content, 'data-post-slider="true"' ) === false ) {
+		$block_content = preg_replace(
+			'/^\s*(<[^>]+)(>)/',
+			'$1 data-post-slider="true" data-splide-options=\'' . esc_attr( $options_json ) . '\'$2',
+			$block_content,
+			1
+		);
+	}
 
 	return $block_content;
 }
