@@ -3,7 +3,12 @@
  *
  * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-registration/
  */
-import { registerBlockType } from '@wordpress/blocks';
+import { registerBlockType, registerBlockVariation, registerBlockStyle } from '@wordpress/blocks';
+import { addFilter } from '@wordpress/hooks';
+import { createHigherOrderComponent } from '@wordpress/compose';
+import { InspectorControls, BlockControls } from '@wordpress/block-editor';
+import { PanelBody, ToggleControl, RangeControl, SelectControl, TextControl, ToolbarGroup } from '@wordpress/components';
+import { Fragment } from '@wordpress/element';
 
 /**
  * Lets webpack process CSS, SASS or SCSS files referenced in JavaScript files.
@@ -20,6 +25,198 @@ import './style.scss';
 import Edit from './edit';
 import save from './save';
 import metadata from './block.json';
+
+// Register a variation and style on core/post-template to enable slider mode
+registerBlockVariation('core/post-template', {
+	name: 'post-slider',
+	title: 'Post Slider',
+	description: 'Display the Post Template as a slider.',
+	scope: ['inserter', 'transform'],
+	attributes: {
+		className: 'is-post-slider',
+	},
+	innerBlocks: [
+		['core/post-title'],
+		['core/post-date'],
+		['core/post-excerpt'],
+	],
+	isActive: ( blockAttributes ) =>
+		(blockAttributes?.className || '').includes('is-post-slider'),
+});
+
+registerBlockStyle('core/post-template', {
+	name: 'post-slider',
+	label: 'Post Slider',
+});
+
+// Extend core/post-template with slider attributes
+addFilter(
+	'blocks.registerBlockType',
+	'post-slider/extend-post-template-attributes',
+	( settings, name ) => {
+		if ( name !== 'core/post-template' ) return settings;
+		const extraAttributes = {
+			postSliderEnabled: {
+				type: 'boolean',
+				default: false,
+			},
+			postSliderOptions: {
+				type: 'object',
+				default: {
+					type: 'loop',
+					perPage: 1,
+					perMove: 1,
+					gap: '1rem',
+					autoplay: false,
+					interval: 5000,
+					speed: 400,
+					arrows: true,
+					pagination: true,
+					rewind: false,
+					pauseOnHover: true,
+					pauseOnFocus: true,
+				},
+			},
+		};
+		return { ...settings, attributes: { ...settings.attributes, ...extraAttributes } };
+	}
+);
+
+// Add Inspector controls when the post template is marked as a slider
+const withPostSliderControls = createHigherOrderComponent( ( BlockEdit ) => {
+	return ( props ) => {
+		if ( props.name !== 'core/post-template' ) {
+			return <BlockEdit { ...props } />;
+		}
+
+		const { attributes, setAttributes } = props;
+		const className = attributes?.className || '';
+		const isSlider = className.includes('is-post-slider');
+
+		const enabled = !!attributes.postSliderEnabled;
+		const opts = attributes.postSliderOptions || {};
+
+		const setOpt = ( key, value ) => {
+			setAttributes({ postSliderOptions: { ...opts, [key]: value } });
+		};
+
+		return (
+			<Fragment>
+				<BlockEdit { ...props } />
+				{ isSlider && (
+					<InspectorControls>
+						<PanelBody title="Post Slider Settings" initialOpen={ true }>
+							<ToggleControl
+								label="Enable slider on frontend"
+								checked={ enabled }
+								onChange={ (val) => setAttributes({ postSliderEnabled: val }) }
+							/>
+							<SelectControl
+								label="Type"
+								value={ opts.type || 'loop' }
+								options={ [
+									{ label: 'Loop', value: 'loop' },
+									{ label: 'Slide', value: 'slide' },
+									{ label: 'Fade', value: 'fade' },
+								] }
+								onChange={ (val) => setOpt('type', val) }
+							/>
+							<RangeControl
+								label="Slides per view"
+								value={ opts.perPage ?? 1 }
+								onChange={ (val) => setOpt('perPage', val) }
+								min={1}
+								max={6}
+							/>
+							<RangeControl
+								label="Slides per move"
+								value={ opts.perMove ?? 1 }
+								onChange={ (val) => setOpt('perMove', val) }
+								min={1}
+								max={6}
+							/>
+							<TextControl
+								label="Gap (e.g. 1rem, 16px)"
+								value={ opts.gap || '1rem' }
+								onChange={ (val) => setOpt('gap', val) }
+							/>
+							<ToggleControl
+								label="Autoplay"
+								checked={ !!opts.autoplay }
+								onChange={ (val) => setOpt('autoplay', val) }
+							/>
+							<RangeControl
+								label="Autoplay interval (ms)"
+								value={ opts.interval ?? 5000 }
+								onChange={ (val) => setOpt('interval', val) }
+								min={1000}
+								max={15000}
+								step={500}
+							/>
+							<RangeControl
+								label="Speed (ms)"
+								value={ opts.speed ?? 400 }
+								onChange={ (val) => setOpt('speed', val) }
+								min={100}
+								max={3000}
+								step={50}
+							/>
+							<ToggleControl
+								label="Show arrows"
+								checked={ opts.arrows !== false }
+								onChange={ (val) => setOpt('arrows', val) }
+							/>
+							<ToggleControl
+								label="Show pagination"
+								checked={ opts.pagination !== false }
+								onChange={ (val) => setOpt('pagination', val) }
+							/>
+							<ToggleControl
+								label="Rewind at end"
+								checked={ !!opts.rewind }
+								onChange={ (val) => setOpt('rewind', val) }
+							/>
+							<ToggleControl
+								label="Pause on hover"
+								checked={ opts.pauseOnHover !== false }
+								onChange={ (val) => setOpt('pauseOnHover', val) }
+							/>
+							<ToggleControl
+								label="Pause on focus"
+								checked={ opts.pauseOnFocus !== false }
+								onChange={ (val) => setOpt('pauseOnFocus', val) }
+							/>
+						</PanelBody>
+					</InspectorControls>
+				) }
+			</Fragment>
+		);
+	};
+}, 'withPostSliderControls');
+
+addFilter('editor.BlockEdit', 'post-slider/add-controls', withPostSliderControls);
+
+// Add data attributes to saved content for frontend script
+addFilter(
+	'blocks.getSaveContent.extraProps',
+	'post-slider/add-save-props',
+	( extraProps, blockType, attributes ) => {
+		if ( blockType.name !== 'core/post-template' ) return extraProps;
+		const className = attributes?.className || '';
+		const isSlider = className.includes('is-post-slider') || className.includes('is-style-post-slider');
+		if ( ! isSlider ) return extraProps;
+
+		if ( attributes.postSliderEnabled ) {
+			const options = attributes.postSliderOptions || {};
+			return {
+				...extraProps,
+				'data-post-slider': 'true',
+				'data-splide-options': JSON.stringify(options),
+			};
+		}
+		return extraProps;
+	}
+);
 
 /**
  * Every block starts by registering a new block type definition.

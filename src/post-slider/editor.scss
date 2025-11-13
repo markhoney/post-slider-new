@@ -1,9 +1,11 @@
 /**
- * The following styles get applied inside the editor only.
- *
- * Replace them with your own styles or remove the file completely.
+ * Editor-only styles for Post Slider
  */
 
-.wp-block-create-block-post-slider {
-	border: 1px dotted #f00;
+// Show only one slide in the editor preview
+.wp-block-post-template.is-post-slider,
+.wp-block-post-template.is-style-post-slider {
+	> li:not(:first-child) {
+		display: none !important;
+	}
 }

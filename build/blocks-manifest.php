@@ -8,13 +8,14 @@ return array(
 		'version' => '0.1.0',
 		'title' => 'Post Slider',
 		'category' => 'widgets',
-		'icon' => 'smiley',
-		'description' => 'Example block scaffolded with Create Block tool.',
+		'icon' => 'slides',
+		'description' => 'A WordPress plugin that extends the Post Template block to create a configurable post slider/carousel within Query Loop blocks.',
 		'example' => array(
 			
 		),
 		'supports' => array(
-			'html' => false
+			'html' => false,
+			'inserter' => false
 		),
 		'textdomain' => 'post-slider',
 		'editorScript' => 'file:./index.js',

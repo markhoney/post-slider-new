@@ -1,8 +1,8 @@
 {
 	"name": "post-slider",
 	"version": "0.1.0",
-	"description": "Example block scaffolded with Create Block tool.",
-	"author": "The WordPress Contributors",
+	"description": "A WordPress plugin that extends the Post Template block to create a configurable post slider/carousel within Query Loop blocks.",
+	"author": "Mark Honeychurch",
 	"license": "GPL-2.0-or-later",
 	"main": "build/index.js",
 	"scripts": {
@@ -13,6 +13,9 @@
 		"packages-update": "wp-scripts packages-update",
 		"plugin-zip": "wp-scripts plugin-zip",
 		"start": "wp-scripts start --blocks-manifest"
+	},
+	"dependencies": {
+		"@splidejs/splide": "^4.1.4"
 	},
 	"devDependencies": {
 		"@wordpress/scripts": "^31.0.0"
