@@ -65,7 +65,6 @@ addFilter(
 				type: "object",
 				default: {
 					type: "loop",
-					perPage: 1,
 					perPageDesktop: 1,
 					perPageTablet: 1,
 					perPageMobile: 1,
@@ -77,6 +76,9 @@ addFilter(
 					speed: 400,
 					arrows: true,
 					pagination: true,
+					// control positions: 'inside' or 'outside'
+					arrowsPosition: 'inside',
+					paginationPosition: 'inside',
 					rewind: false,
 					pauseOnHover: true,
 					pauseOnFocus: true,
@@ -107,13 +109,19 @@ const withPostSliderControls = createHigherOrderComponent((BlockEdit) => {
 			setAttributes({ postSliderOptions: { ...opts, [key]: value } });
 		};
 
+		// Ensure numeric RangeControl values are stored as numbers
+		const setOptNumber = (key, value) => {
+			const num = typeof value === "string" ? parseInt(value, 10) : value;
+			setOpt(key, Number.isNaN(num) ? undefined : num);
+		};
+
 		return (
 			<Fragment>
 				<BlockEdit {...props} />
 				{isSlider && (
 					<InspectorControls>
-						{/* Layout */}
-						<PanelBody title="Layout" initialOpen={true}>
+						{/* Animation */}
+						<PanelBody title="Animation" initialOpen={true}>
 							<SelectControl
 								label="Type"
 								value={opts.type || "loop"}
@@ -125,61 +133,29 @@ const withPostSliderControls = createHigherOrderComponent((BlockEdit) => {
 								onChange={(val) => setOpt("type", val)}
 							/>
 							<RangeControl
-								label="Slides per view (desktop)"
-								value={opts.perPageDesktop ?? opts.perPage ?? 1}
-								onChange={(val) => {
-									setOpt("perPageDesktop", val);
-									setOpt("perPage", val);
-								}}
-								min={1}
-								max={6}
+								label="Transition speed (ms)"
+								value={Number(opts.speed ?? 400)}
+								onChange={(val) => setOptNumber("speed", val)}
+								min={100}
+								max={3000}
+								step={50}
 							/>
-							<RangeControl
-								label="Slides per view (tablet)"
-								value={
-									opts.perPageTablet ??
-									Math.min(opts.perPageDesktop ?? opts.perPage ?? 1, 3)
-								}
-								onChange={(val) => setOpt("perPageTablet", val)}
-								min={1}
-								max={6}
-							/>
-							<RangeControl
-								label="Slides per view (mobile)"
-								value={opts.perPageMobile ?? 1}
-								onChange={(val) => setOpt("perPageMobile", val)}
-								min={1}
-								max={3}
-							/>
+							{(opts.type || "loop") === "slide" && (
+								<ToggleControl
+									label="Rewind at end"
+									checked={!!opts.rewind}
+									onChange={(val) => setOpt("rewind", val)}
+								/>
+							)}
 							<RangeControl
 								label="Slides per move"
-								value={opts.perMove ?? 1}
-								onChange={(val) => setOpt("perMove", val)}
+								value={Number(opts.perMove ?? 1)}
+								onChange={(val) => setOptNumber("perMove", val)}
 								min={1}
 								max={6}
+								step={1}
 							/>
 						</PanelBody>
-
-						{/* Responsive */}
-						<PanelBody title="Responsive" initialOpen={false}>
-							<RangeControl
-								label="Tablet breakpoint (px)"
-								value={opts.breakpointTablet ?? 1024}
-								onChange={(val) => setOpt("breakpointTablet", val)}
-								min={600}
-								max={1600}
-								step={10}
-							/>
-							<RangeControl
-								label="Mobile breakpoint (px)"
-								value={opts.breakpointMobile ?? 600}
-								onChange={(val) => setOpt("breakpointMobile", val)}
-								min={360}
-								max={1200}
-								step={10}
-							/>
-						</PanelBody>
-
 						{/* Autoplay */}
 						<PanelBody title="Autoplay" initialOpen={false}>
 							<ToggleControl
@@ -189,8 +165,8 @@ const withPostSliderControls = createHigherOrderComponent((BlockEdit) => {
 							/>
 							<RangeControl
 								label="Interval (ms)"
-								value={opts.interval ?? 5000}
-								onChange={(val) => setOpt("interval", val)}
+								value={Number(opts.interval ?? 5000)}
+								onChange={(val) => setOptNumber("interval", val)}
 								min={1000}
 								max={15000}
 								step={500}
@@ -209,36 +185,76 @@ const withPostSliderControls = createHigherOrderComponent((BlockEdit) => {
 
 						{/* Navigation */}
 						<PanelBody title="Navigation" initialOpen={false}>
-							<ToggleControl
-								label="Show arrows"
-								checked={opts.arrows !== false}
-								onChange={(val) => setOpt("arrows", val)}
+						<SelectControl
+							label="Arrows"
+							value={opts.arrowsPosition || 'inside'}
+							options={[
+								{ label: 'Inside', value: 'inside' },
+								{ label: 'Outside', value: 'outside' },
+								{ label: 'Hide', value: 'hidden' }
+							]}
+							onChange={(val) => setOpt('arrowsPosition', val)}
+						/>
+						<SelectControl
+							label="Pagination"
+							value={opts.paginationPosition || 'inside'}
+							options={[
+								{ label: 'Inside', value: 'inside' },
+								{ label: 'Outside', value: 'outside' },
+								{ label: 'Hide', value: 'hidden' }
+							]}
+							onChange={(val) => setOpt('paginationPosition', val)}
+						/>
+						</PanelBody>
+
+						{/* Layout */}
+						<PanelBody title="Layout" initialOpen={false}>
+							<RangeControl
+								label="Slides per view (desktop)"
+								value={Number(opts.perPageDesktop ?? 1)}
+								onChange={(val) => setOptNumber("perPageDesktop", val)}
+								min={1}
+								max={6}
+								step={1}
 							/>
-							<ToggleControl
-								label="Show pagination"
-								checked={opts.pagination !== false}
-								onChange={(val) => setOpt("pagination", val)}
+							<RangeControl
+								label="Slides per view (tablet)"
+								value={Number(opts.perPageTablet ?? 1)}
+								onChange={(val) => setOptNumber("perPageTablet", val)}
+								min={1}
+								max={6}
+								step={1}
+							/>
+							<RangeControl
+								label="Slides per view (mobile)"
+								value={Number(opts.perPageMobile ?? 1)}
+								onChange={(val) => setOptNumber("perPageMobile", val)}
+								min={1}
+								max={3}
+								step={1}
 							/>
 						</PanelBody>
 
-						{/* Behavior */}
-						<PanelBody title="Behavior" initialOpen={false}>
+						{/* Breakpoints */}
+						<PanelBody title="Breakpoints" initialOpen={false}>
 							<RangeControl
-								label="Transition speed (ms)"
-								value={opts.speed ?? 400}
-								onChange={(val) => setOpt("speed", val)}
-								min={100}
-								max={3000}
-								step={50}
+								label="Tablet (px)"
+								value={Number(opts.breakpointTablet ?? 1024)}
+								onChange={(val) => setOptNumber("breakpointTablet", val)}
+								min={600}
+								max={1600}
+								step={10}
 							/>
-							{(opts.type || "loop") === "slide" && (
-								<ToggleControl
-									label="Rewind at end"
-									checked={!!opts.rewind}
-									onChange={(val) => setOpt("rewind", val)}
-								/>
-							)}
+							<RangeControl
+								label="Mobile (px)"
+								value={Number(opts.breakpointMobile ?? 600)}
+								onChange={(val) => setOptNumber("breakpointMobile", val)}
+								min={360}
+								max={1200}
+								step={10}
+							/>
 						</PanelBody>
+
 					</InspectorControls>
 				)}
 			</Fragment>

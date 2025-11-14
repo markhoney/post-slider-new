@@ -34,6 +34,13 @@ function initPostSlider(templateEl) {
 	// Build Splide structure: wrap templateEl (ul/div) into .splide > .splide__track
 	const listEl = templateEl;
 
+	// Store original padding from the post-template element
+	const computedStyle = window.getComputedStyle(listEl);
+	const paddingTop = computedStyle.paddingTop;
+	const paddingRight = computedStyle.paddingRight;
+	const paddingBottom = computedStyle.paddingBottom;
+	const paddingLeft = computedStyle.paddingLeft;
+
 	// Add required classes to list items
 	Array.from(listEl.children).forEach((child) => {
 		child.classList.add('splide__slide');
@@ -47,11 +54,20 @@ function initPostSlider(templateEl) {
 	const splide = document.createElement('div');
 	splide.className = 'splide post-slider__splide';
 
-	// Insert structure
+	// Insert structure BEFORE the list element
 	const parent = listEl.parentNode;
 	parent.insertBefore(splide, listEl);
 	splide.appendChild(track);
 	track.appendChild(listEl);
+
+	// Transfer padding from list to splide container
+	splide.style.paddingTop = paddingTop;
+	splide.style.paddingRight = paddingRight;
+	splide.style.paddingBottom = paddingBottom;
+	splide.style.paddingLeft = paddingLeft;
+	
+	// Remove padding from original list element
+	listEl.style.padding = '0';
 
 	let options = {};
 	try {
@@ -70,8 +86,8 @@ function initPostSlider(templateEl) {
 	}
 
 	// Sensible defaults if missing
-	const perPageDesktop = options.perPageDesktop ?? options.perPage ?? 1;
-	const perPageTablet  = options.perPageTablet ?? Math.min(perPageDesktop, 2);
+	const perPageDesktop = options.perPageDesktop  ?? 1;
+	const perPageTablet  = options.perPageTablet ?? 1;
 	const perPageMobile  = options.perPageMobile ?? 1;
 
 	const bpTablet = Number.parseInt(options.breakpointTablet, 10) || 1024;
@@ -82,10 +98,9 @@ function initPostSlider(templateEl) {
 	responsiveBreakpoints[bpMobile] = { perPage: perPageMobile };
 
 	const defaultOptions = {
-		type: 'loop',
+		type: options.type || 'loop',
 		perPage: perPageDesktop,
 		perMove: options.perMove ?? 1,
-		// gap removed; theme/block gap can handle spacing
 		autoplay: options.autoplay ?? true,
 		interval: options.interval ?? 5000,
 		speed: options.speed ?? 400,
@@ -97,9 +112,23 @@ function initPostSlider(templateEl) {
 		breakpoints: responsiveBreakpoints,
 	};
 
-	// Keep Splide defaults for arrows and pagination positioning
+	// Remove perPage from options to avoid override (we use perPageDesktop)
+	const { perPage, perPageDesktop: _d, perPageTablet: _t, perPageMobile: _m, breakpointTablet: _bt, breakpointMobile: _bm, ...otherOptions } = options;
 
-	const finalOptions = { ...defaultOptions, ...options };
+	const finalOptions = { ...defaultOptions, ...otherOptions };
+
+	// Respect control position options and add helper classes to the splide container
+	const arrowsPos = (options.arrowsPosition || 'inside');
+	const paginationPos = (options.paginationPosition || 'inside');
+	if (arrowsPos === 'hidden') {
+		finalOptions.arrows = false;
+	}
+	if (paginationPos === 'hidden') {
+		finalOptions.pagination = false;
+	}
+	splide.classList.add(`post-slider--arrows-${arrowsPos}`);
+	splide.classList.add(`post-slider--pagination-${paginationPos}`);
+
 	const splideInstance = new Splide(splide, finalOptions);
 	splideInstance.mount();
 	if (finalOptions.autoplay) {

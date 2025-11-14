@@ -6,16 +6,69 @@
 .is-style-post-slider {
   .splide {
     width: 100%;
+    box-sizing: border-box;
+  }
+
+  // Arrows are positioned absolutely by Splide - override to respect padding
+  .splide__arrow--prev {
+    left: var(--splide-arrow-padding-left, 1em) !important;
+  }
+  
+  .splide__arrow--next {
+    right: var(--splide-arrow-padding-right, 1em) !important;
   }
 }
 
-// Using Splide defaults for arrows and pagination positioning
-
-// Improve visibility of active pagination dot on light backgrounds
-.is-post-slider .splide__pagination__page.is-active,
-.is-style-post-slider .splide__pagination__page.is-active {
-  background-color: currentColor;
-  border-color: currentColor;
+/* Arrow positioning helpers when moved outside or inside */
+.post-slider--arrows-outside {
+  .splide {
+    margin-left: 3em;
+    margin-right: 3em;
+  }
+  .splide__arrow--prev {
+    left: -3em !important;
+  }
+  .splide__arrow--next {
+    right: -3em !important;
+  }
 }
+.post-slider--arrows-inside .splide__arrow--prev {
+  left: var(--splide-arrow-padding-left, 1em) !important;
+}
+.post-slider--arrows-inside .splide__arrow--next {
+  right: var(--splide-arrow-padding-right, 1em) !important;
+}
+.post-slider--arrows-hidden .splide__arrow { display: none !important; }
+
+// Improve visibility of pagination dots on all backgrounds
+.splide__pagination__page {
+	background-color: #999; // Medium grey for inactive dots
+	opacity: 0.7;
+}
+
+.splide__pagination__page.is-active {
+	background-color: #666 !important; // Darker grey for active dot
+	opacity: 1;
+}
+
+/* Pagination inside vs outside helpers */
+.post-slider--pagination-outside {
+  .splide {
+    margin-bottom: 3em;
+  }
+  .splide__pagination {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2.5em;
+  }
+}
+.post-slider--pagination-inside .splide__pagination {
+  position: absolute;
+  left: var(--splide-pagination-padding-left, 1em);
+  right: var(--splide-pagination-padding-right, 1em);
+  bottom: var(--splide-pagination-padding-bottom, 1em);
+}
+.post-slider--pagination-hidden .splide__pagination { display: none !important; }
 
 
